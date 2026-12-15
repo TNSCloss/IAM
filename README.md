@@ -142,7 +142,7 @@ python -m unittest discover -s tests -v
 Saída esperada:
 
 ```text
-Ran 7 tests in 0.001s
+Run 7 tests in 0.001s
 
 OK
 ```
