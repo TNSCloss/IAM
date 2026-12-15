@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Validador & Gerador IAM (ISO 27001 / NIST SP 800-63B)</title>
+  <style>
+    :root {
+      --bg: #0e1720;
+      --barra: #2b3036;
+      --card: #15202b;
+      --borda: #2b3b4c;
+      --campo: #0b1420;
+      --texto: #f8fafc;
+      --muted: #94a3b8;
+      --verde: #22c55e;
+      --vermelho: #ef4444;
+      --amarelo: #f59e0b;
+      --azul: #3b82f6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #16283a 0%, #0a121a 70%);
+      color: var(--texto);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .janela {
+      width: 660px;
+      max-width: 100%;
+      background: var(--bg);
+      border: 1px solid #22303e;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      transition: width 0.2s ease;
+    }
+    .janela.maximizada { width: 100%; }
+
+    .barra-titulo {
+      height: 30px;
+      background: var(--barra);
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      position: relative;
+      user-select: none;
+    }
+    .pontos { display: flex; gap: 8px; }
+    .ponto { width: 11px; height: 11px; border-radius: 50%; cursor: pointer; }
+    .ponto.fechar { background: #ff5f57; }
+    .ponto.min { background: #febc2e; }
+    .ponto.max { background: #28c840; }
+    .titulo-janela {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9pt;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .conteudo { padding: 12px 16px 16px; }
+
+    .cabecalho {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .logo-py { width: 28px; height: 28px; margin-right: 6px; object-fit: contain; }
+    .cabecalho h1 {
+      font-size: 14pt;
+      font-weight: 700;
+      margin: 0;
+    }
+    .kebab {
+      margin-left: auto;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 16pt;
+      line-height: 1;
+      min-width: 36px;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .kebab:hover { color: var(--texto); background: #22303e; }
+    .kebab:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+    .menu {
+      position: absolute;
+      right: 0;
+      top: 30px;
+      z-index: 10;
+      min-width: 230px;
+      background: var(--card);
+      border: 1px solid var(--borda);
+      border-radius: 6px;
+      padding: 4px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+      display: none;
+    }
+    .menu.aberta { display: block; }
+    .menu button {
+      display: block;
+      width: 100%;
+      min-height: 32px;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      color: var(--texto);
+      font-size: 9pt;
+      padding: 7px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .menu button:hover,
+    .menu button:focus-visible { background: #22303e; outline: none; }
+    .menu hr { border: 0; border-top: 1px solid var(--borda); margin: 4px 2px; }
+
+    .metricas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--borda);
+      border-radius: 9px;
+      padding: 10px 12px;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .icone { width: 26px; height: 26px; flex: 0 0 26px; }
+    .card .texto { display: flex; flex-direction: column; gap: 3px; }
+    .card .rotulo { font-size: 9pt; color: var(--muted); }
+    .card .valor { font-size: 11pt; font-weight: 700; }
+    .aprovado { color: var(--verde); }
+    .reprovado { color: var(--vermelho); }
+
+    .painel {
+      background: var(--card);
+      border: 1px solid var(--borda);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .painel label {
+      display: block;
+      font-size: 9pt;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    #senhaInput {
+      width: 100%;
+      background: var(--campo);
+      color: var(--texto);
+      border: 2px solid var(--azul);
+      border-radius: 4px;
+      padding: 7px 9px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11pt;
+      outline: none;
+    }
+
+    .barra-fundo {
+      height: 18px;
+      background: #1e293b;
+      border-radius: 9px;
+      overflow: hidden;
+      position: relative;
+    }
+    .barra-preenchimento {
+      height: 100%;
+      width: 0%;
+      border-radius: 9px;
+      background: var(--vermelho);
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+    .barra-texto {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8pt;
+      font-weight: 700;
+      color: #052e16;
+    }
+
+    .cabecalho-log {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .cabecalho-log .icone { width: 20px; height: 20px; flex-basis: 20px; }
+    .cabecalho-log span { font-size: 9pt; font-weight: 700; color: var(--muted); }
+    #listaLogs {
+      background: var(--campo);
+      border-radius: 4px;
+      padding: 6px 8px;
+      height: 62px;
+      overflow-y: auto;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8pt;
+      line-height: 1.5;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+<div class="janela" id="janela">
+  <div class="barra-titulo">
+    <div class="pontos">
+      <div class="ponto fechar" title="Fechar"></div>
+      <div class="ponto min" title="Minimizar"></div>
+      <div class="ponto max" id="btnMax" title="Maximizar"></div>
+    </div>
+    <div class="titulo-janela">Validador & Gerador IAM (ISO 27001 / NIST SP 800-63B)</div>
+  </div>
+
+  <div class="conteudo">
+    <div class="cabecalho">
+      <img class="logo-py" src="python.png" alt="" />
+      <h1>Validador & Gerador IAM</h1>
+      <button class="kebab" id="btnMenu" title="Mais opções"
+              aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false">⋮</button>
+
+      <div class="menu" id="menu" role="menu" aria-label="Opções do validador">
+        <button onclick="definirSenha(GeradorCredenciaisIAM.gerarSenhaAleatoria(22))">Gerar senha PAM (22 chars)</button>
+        <button onclick="definirSenha(GeradorCredenciaisIAM.gerarPassphrase(5))">Gerar passphrase PAM (5 palavras)</button>
+        <button onclick="definirSenha(GeradorCredenciaisIAM.gerarPassphrase(4))">Gerar passphrase Corp (4 palavras)</button>
+        <hr />
+        <button onclick="definirSenha('P@ssw0rd123!')">Preset: P@ssw0rd123!</button>
+        <button onclick="definirSenha('Mudar@2026')">Preset: Mudar@2026</button>
+        <button onclick="definirSenha('cavalo bateria prego correto janela')">Preset: passphrase clássica</button>
+        <button onclick="definirSenha('K#9mPx!2vQ@zL$7nR8*wQ4%b')">Preset: senha PAM fixa</button>
+        <hr />
+        <button onclick="alternarVisibilidade()">Mostrar / Ocultar credencial</button>
+        <button onclick="copiarCredencial()">Copiar credencial</button>
+        <button onclick="limparLog()">Limpar log</button>
+      </div>
+    </div>
+
+    <div class="metricas">
+      <div class="card">
+        <svg class="icone" viewBox="0 0 26 26" aria-hidden="true">
+          <defs><marker id="seta" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 z" fill="#3b82f6"/></marker></defs>
+          <line x1="5" y1="5" x2="21" y2="21" stroke="#3b82f6" stroke-width="2" marker-start="url(#seta)" marker-end="url(#seta)"/>
+          <line x1="21" y1="5" x2="5" y2="21" stroke="#3b82f6" stroke-width="2" marker-start="url(#seta)" marker-end="url(#seta)"/>
+        </svg>
+        <div class="texto">
+          <span class="rotulo">Entropia Efetiva / Teórica:</span>
+          <strong class="valor" id="entropiaValor">0.0 bits / 0.0 bits</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <svg class="icone" viewBox="0 0 26 26" aria-hidden="true">
+          <polygon points="13,4 23,21 3,21" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <line x1="13" y1="10" x2="13" y2="15" stroke="#ef4444" stroke-width="2"/>
+          <circle cx="13" cy="18" r="1" fill="#ef4444"/>
+        </svg>
+        <div class="texto">
+          <span class="rotulo">Vazamentos (HIBP):</span>
+          <strong class="valor" id="vazamentoValor">Nenhum (0)</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <svg class="icone" viewBox="0 0 26 26" aria-hidden="true">
+          <circle cx="13" cy="7" r="3" fill="none" stroke="#22c55e" stroke-width="2"/>
+          <path d="M4 24 C4 16, 22 16, 22 24" fill="none" stroke="#22c55e" stroke-width="2"/>
+        </svg>
+        <div class="texto">
+          <span class="rotulo">Conta Usuário Comum:</span>
+          <strong class="valor" id="aprovComum">Aguardando...</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <svg class="icone" viewBox="0 0 26 26" aria-hidden="true">
+          <circle cx="11" cy="7" r="3" fill="none" stroke="#f59e0b" stroke-width="2"/>
+          <path d="M2 24 C2 16, 20 16, 20 24" fill="none" stroke="#f59e0b" stroke-width="2"/>
+          <circle cx="20" cy="19" r="3.2" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+          <line x1="20" y1="14.5" x2="20" y2="16" stroke="#f59e0b" stroke-width="1.5"/>
+          <line x1="20" y1="22" x2="20" y2="23.5" stroke="#f59e0b" stroke-width="1.5"/>
+          <line x1="15.5" y1="19" x2="17" y2="19" stroke="#f59e0b" stroke-width="1.5"/>
+          <line x1="23" y1="19" x2="24.5" y2="19" stroke="#f59e0b" stroke-width="1.5"/>
+        </svg>
+        <div class="texto">
+          <span class="rotulo">Conta Privilegiada / PAM:</span>
+          <strong class="valor" id="aprovPam">Aguardando...</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="painel">
+      <label for="senhaInput">Nome da Passphrase:</label>
+      <input type="text" id="senhaInput" autocomplete="off" spellcheck="false" />
+    </div>
+
+    <div class="painel">
+      <label>Medidor de Força da Senha:</label>
+      <div class="barra-fundo">
+        <div class="barra-preenchimento" id="barraForca"></div>
+        <div class="barra-texto" id="barraTexto">CRÍTICO</div>
+      </div>
+    </div>
+
+    <div class="painel">
+      <div class="cabecalho-log">
+        <svg class="icone" viewBox="0 0 26 26" aria-hidden="true">
+          <polygon points="13,4 23,21 3,21" fill="none" stroke="#f59e0b" stroke-width="2"/>
+          <line x1="13" y1="10" x2="13" y2="15" stroke="#f59e0b" stroke-width="2"/>
+          <circle cx="13" cy="18" r="1" fill="#f59e0b"/>
+        </svg>
+        <span>Alert Logs</span>
+      </div>
+      <div id="listaLogs"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+class GeradorCredenciaisIAM {
+  static LOWER = "abcdefghijklmnopqrstuvwxyz";
+  static UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  static NUMS = "0123456789";
+  static SYMBOLS = "!@#$%^&*()-_=+[]{}|;:,.<>?";
+
+  static WORDLIST = [
+    "abacaxi", "alicate", "amendoim", "ancora", "aquario", "arvore", "astuto", "avenida",
+    "bateria", "bussola", "cacto", "caderno", "camelo", "caneta", "castelo", "cavalo",
+    "cebola", "chaleira", "ciclista", "cometa", "correto", "cristal", "deserto", "diamante",
+    "eclipse", "elefante", "esmeralda", "espelho", "estrela", "foguete", "floresta", "fonte",
+    "girassol", "glaciar", "horizonte", "iceberg", "ilha", "inverno", "jacare", "janela",
+    "jardim", "lagarto", "lanterna", "leopardo", "limonada", "luneta", "madeira", "martelo",
+    "montanha", "mosaico", "navio", "neblina", "oceano", "orquidea", "palacio", "pantera",
+    "parafuso", "passaro", "pedra", "pinguim", "planeta", "prego", "prisma", "relampago",
+    "relogio", "rochedo", "safira", "satelite", "semente", "serpente", "silencio", "telescopio",
+    "tempestade", "tesouro", "tigre", "torneira", "trator", "trovao", "universo", "vulcao"
+  ];
+
+  static randomInt(max) {
+    const array = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / max) * max;
+    let val;
+    do {
+      crypto.getRandomValues(array);
+      val = array[0];
+    } while (val >= limit);
+    return val % max;
+  }
+
+  static gerarSenhaAleatoria(comprimento = 22) {
+    const todos = this.LOWER + this.UPPER + this.NUMS + this.SYMBOLS;
+    const chars = [
+      this.LOWER[this.randomInt(this.LOWER.length)],
+      this.UPPER[this.randomInt(this.UPPER.length)],
+      this.NUMS[this.randomInt(this.NUMS.length)],
+      this.SYMBOLS[this.randomInt(this.SYMBOLS.length)]
+    ];
+
+    for (let i = chars.length; i < comprimento; i++) {
+      chars.push(todos[this.randomInt(todos.length)]);
+    }
+
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = this.randomInt(i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+
+    return chars.join("");
+  }
+
+  static gerarPassphrase(qtdPalavras = 5, separador = "-") {
+    const escolhidas = [];
+    for (let i = 0; i < qtdPalavras; i++) {
+      let palavra = this.WORDLIST[this.randomInt(this.WORDLIST.length)];
+      if (i === 0) {
+        palavra = palavra.charAt(0).toUpperCase() + palavra.slice(1);
+      }
+      escolhidas.push(palavra);
+    }
+    const numeroExtra = this.randomInt(90) + 10;
+    return `${escolhidas.join(separador)}${separador}${numeroExtra}`;
+  }
+}
+
+class ValidadorEntropiaIAM {
+  static MIN_BITS_USUARIO = 80.0;
+  static MIN_BITS_PRIVILEGIADO = 128.0;
+  static HIBP_API_URL = "https://api.pwnedpasswords.com/range/";
+  static TERMOS_PROIBIDOS = [
+    "senha", "password", "admin", "empresa", "mudar", "brasil", "qwerty", "123456"
+  ];
+
+  static calcularPool(senha) {
+    let pool = 0;
+    if (/[a-z]/.test(senha)) pool += 26;
+    if (/[A-Z]/.test(senha)) pool += 26;
+    if (/[0-9]/.test(senha)) pool += 10;
+    if (/[^a-zA-Z0-9\s]/.test(senha)) pool += 33;
+    if (/\s/.test(senha)) pool += 1;
+    return Math.max(pool, 1);
+  }
+
+  static async sha1Hex(texto) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(texto);
+    const hashBuffer = await crypto.subtle.digest("SHA-1", data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+
+  static async verificarVazamentoKAnonymity(senha) {
+    const controlador = new AbortController();
+    const temporizador = setTimeout(() => controlador.abort(), 3000);
+
+    try {
+      const sha1 = await this.sha1Hex(senha);
+      const prefixo = sha1.slice(0, 5);
+      const sufixo = sha1.slice(5);
+
+      const resposta = await fetch(`${this.HIBP_API_URL}${prefixo}`, {
+        headers: { "Add-Padding": "true" },
+        signal: controlador.signal
+      });
+
+      if (!resposta.ok) throw new Error("Falha HTTP");
+
+      const texto = await resposta.text();
+      for (const linha of texto.split("\n")) {
+        if (!linha.includes(":")) continue;
+        const [hashSufixo, contagem] = linha.trim().split(":");
+        if (hashSufixo === sufixo) {
+          return { ocorrencias: parseInt(contagem, 10), aviso: null };
+        }
+      }
+      return { ocorrencias: 0, aviso: null };
+    } catch (e) {
+      return { ocorrencias: 0, aviso: "Aviso: não foi possível consultar a API externa do HIBP." };
+    } finally {
+      clearTimeout(temporizador);
+    }
+  }
+
+  static async avaliarCredencial(senha, checarVazamento = true) {
+    const alertas = [];
+    const comprimento = senha.length;
+
+    if (comprimento === 0) {
+      return {
+        entropiaTeoricaBits: 0,
+        entropiaEfetivaBits: 0,
+        ocorrenciasVazamento: 0,
+        nivelConformidade: "CRÍTICO",
+        aprovadaUsuarioComum: false,
+        aprovadaContaPrivilegiada: false,
+        alertas: ["A senha não pode estar vazia."]
+      };
+    }
+
+    const pool = this.calcularPool(senha);
+    const entropiaTeorica = comprimento * Math.log2(pool);
+    let entropiaEfetiva = entropiaTeorica;
+    const senhaLower = senha.toLowerCase();
+
+    for (const termo of this.TERMOS_PROIBIDOS) {
+      if (senhaLower.includes(termo)) {
+        entropiaEfetiva -= 25.0;
+        alertas.push(`Contém termo previsível ou de dicionário ("${termo}").`);
+      }
+    }
+
+    const repeticoes = (senha.match(/(.)\1{2,}/g) || []).length;
+    if (repeticoes > 0) {
+      entropiaEfetiva -= repeticoes * 12.0;
+      alertas.push("Contém repetição sequencial de caracteres.");
+    }
+
+    if (/(19\d{2}|20\d{2})/.test(senha)) {
+      entropiaEfetiva -= 15.0;
+      alertas.push("Contém padrão de ano calendário.");
+    }
+
+    if (comprimento >= 16 && alertas.length === 0) {
+      entropiaEfetiva += 10.0;
+    }
+
+    let ocorrencias = 0;
+    if (checarVazamento) {
+      const resHibp = await this.verificarVazamentoKAnonymity(senha);
+      ocorrencias = resHibp.ocorrencias;
+      if (resHibp.aviso) alertas.push(resHibp.aviso);
+      if (ocorrencias > 0) {
+        entropiaEfetiva = 0.0;
+        alertas.unshift(`BLOQUEIO CRÍTICO (NIST SP 800-63B): exposta em ${ocorrencias.toLocaleString("pt-BR")} vazamentos.`);
+      }
+    }
+
+    entropiaEfetiva = Math.max(Number(entropiaEfetiva.toFixed(2)), 0);
+
+    let nivel = "CRÍTICO (Rejeitada)";
+    if (ocorrencias === 0) {
+      if (entropiaEfetiva >= 128) nivel = "MUITO FORTE (Conformidade PAM/Crítico)";
+      else if (entropiaEfetiva >= 80) nivel = "FORTE (Conformidade Padrão)";
+      else if (entropiaEfetiva >= 60) nivel = "MÉDIO (Insuficiente para Corporativo)";
+      else if (entropiaEfetiva >= 32) nivel = "FRACO";
+    }
+
+    const semVazamento = ocorrencias === 0;
+
+    return {
+      entropiaTeoricaBits: Number(entropiaTeorica.toFixed(2)),
+      entropiaEfetivaBits: entropiaEfetiva,
+      ocorrenciasVazamento: ocorrencias,
+      nivelConformidade: nivel,
+      aprovadaUsuarioComum: semVazamento && entropiaEfetiva >= this.MIN_BITS_USUARIO,
+      aprovadaContaPrivilegiada: semVazamento && entropiaEfetiva >= this.MIN_BITS_PRIVILEGIADO,
+      alertas
+    };
+  }
+}
+
+// Mude para false para reproduzir o mockup com a credencial completa no log.
+const MASCARA_LOG = true;
+
+const $ = (id) => document.getElementById(id);
+let timerDebounce;
+let senhaVisivel = true;
+
+function mascara(senha) {
+  if (!MASCARA_LOG || senha.length <= 8) return senha;
+  return senha.slice(0, 8) + "…" + senha.slice(-3);
+}
+
+function registrarLog(mensagem) {
+  const agora = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const dataHora = `${agora.getFullYear()}/${pad(agora.getMonth() + 1)}/${pad(agora.getDate())} ` +
+                   `${pad(agora.getHours())}:${pad(agora.getMinutes())}:${pad(agora.getSeconds())}`;
+  const lista = $("listaLogs");
+  lista.textContent += `${dataHora} - ${mensagem}\n`;
+  lista.scrollTop = lista.scrollHeight;
+}
+
+function limparLog() {
+  $("listaLogs").textContent = "";
+  fecharMenu();
+}
+
+function executarAvaliacao(registrar = true) {
+  clearTimeout(timerDebounce);
+  const senha = $("senhaInput").value;
+  if (registrar && senha) registrarLog(mascara(senha));
+
+  if (!senha) {
+    $("vazamentoValor").textContent = "Nenhum (0)";
+    atualizarInterface({
+      entropiaTeoricaBits: 0,
+      entropiaEfetivaBits: 0,
+      ocorrenciasVazamento: 0,
+      nivelConformidade: "CRÍTICO",
+      aprovadaUsuarioComum: false,
+      aprovadaContaPrivilegiada: false
+    });
+    return;
+  }
+
+  timerDebounce = setTimeout(async () => {
+    // Avaliação local imediata: a tela nunca fica presa na rede
+    const local = await ValidadorEntropiaIAM.avaliarCredencial(senha, false);
+    $("vazamentoValor").textContent = "Consultando HIBP...";
+    atualizarInterface(local);
+
+    // Depois complementa com o resultado do k-Anonymity
+    const completo = await ValidadorEntropiaIAM.avaliarCredencial(senha, true);
+    atualizarInterface(completo);
+    registrarLog(`Avaliação: ${completo.nivelConformidade} (${completo.entropiaEfetivaBits} bits efetivos)`);
+  }, 300);
+}
+
+function atualizarInterface(res) {
+  $("entropiaValor").textContent = `${res.entropiaEfetivaBits} bits / ${res.entropiaTeoricaBits} bits`;
+
+  $("vazamentoValor").textContent = res.ocorrenciasVazamento > 0
+    ? `${res.ocorrenciasVazamento.toLocaleString("pt-BR")} vazamentos!`
+    : "Nenhum (0)";
+
+  const comum = $("aprovComum");
+  comum.textContent = res.aprovadaUsuarioComum ? "✓ Aprovada" : "✗ Reprovada";
+  comum.className = "valor " + (res.aprovadaUsuarioComum ? "aprovado" : "reprovado");
+
+  const pam = $("aprovPam");
+  pam.textContent = res.aprovadaContaPrivilegiada ? "✓ Aprovada" : "✗ Reprovada";
+  pam.className = "valor " + (res.aprovadaContaPrivilegiada ? "aprovado" : "reprovado");
+
+  const bits = res.entropiaEfetivaBits;
+  let cor;
+  if (bits >= 80) cor = "var(--verde)";
+  else if (bits >= 60) cor = "var(--amarelo)";
+  else cor = "var(--vermelho)";
+
+  const barra = $("barraForca");
+  barra.style.width = `${Math.min((bits / 140) * 100, 100)}%`;
+  barra.style.backgroundColor = cor;
+
+  const texto = $("barraTexto");
+  texto.textContent = res.nivelConformidade;
+  texto.style.color = bits >= 60 ? "#052e16" : "#ffffff";
+}
+
+function alternarVisibilidade() {
+  const input = $("senhaInput");
+  senhaVisivel = !senhaVisivel;
+  input.type = senhaVisivel ? "text" : "password";
+  fecharMenu();
+}
+
+async function copiarCredencial() {
+  const valor = $("senhaInput").value;
+  if (!valor) return;
+  try {
+    await navigator.clipboard.writeText(valor);
+  } catch (e) {
+    $("senhaInput").select();
+    document.execCommand("copy");
+  }
+  fecharMenu();
+}
+
+function definirSenha(valor) {
+  $("senhaInput").value = valor;
+  fecharMenu();
+  executarAvaliacao();
+}
+
+function fecharMenu() {
+  $("menu").classList.remove("aberta");
+  $("btnMenu").setAttribute("aria-expanded", "false");
+}
+
+document.querySelectorAll("#menu button").forEach((item) => {
+  item.setAttribute("role", "menuitem");
+});
+
+$("btnMenu").addEventListener("click", (evento) => {
+  evento.stopPropagation();
+  const aberta = $("menu").classList.toggle("aberta");
+  $("btnMenu").setAttribute("aria-expanded", String(aberta));
+  if (aberta) $("menu").querySelector("button").focus();
+});
+
+document.addEventListener("click", (evento) => {
+  if (!$("menu").contains(evento.target)) fecharMenu();
+});
+
+document.addEventListener("keydown", (evento) => {
+  if (evento.key === "Escape") {
+    fecharMenu();
+    $("btnMenu").focus();
+  }
+});
+
+$("btnMax").addEventListener("click", () => {
+  $("janela").classList.toggle("maximizada");
+});
+
+$("senhaInput").addEventListener("input", () => executarAvaliacao());
+
+$("senhaInput").value = "cavalo-bateria-prego-correto-janela-54";
+executarAvaliacao();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Nenhuma dependência obrigatória: o projeto usa apenas a biblioteca padrão
+# do Python 3.10+ (urllib, secrets, tkinter, argparse, dataclasses).
+#
+# Opcional — apenas se quiser gerar um executável do app desktop:
+# pyinstaller>=6.0
