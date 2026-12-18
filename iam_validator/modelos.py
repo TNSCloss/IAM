@@ -16,6 +16,11 @@ class ResultadoEntropia:
     aprovada_usuario_comum: bool
     aprovada_conta_privilegiada: bool
     alertas: list[str] = field(default_factory=list)
+    # Campos novos (com padrão para manter compatibilidade com quem já usava
+    # o modelo apenas com os campos originais).
+    pontuacao: int = 0
+    verificacao_hibp: str = "nao_consultada"
+    recomendacoes: list[str] = field(default_factory=list)
 
     def para_dict(self) -> dict:
         """Retorna o resultado como dicionário (útil para JSON/API)."""

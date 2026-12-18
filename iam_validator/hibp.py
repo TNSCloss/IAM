@@ -5,13 +5,16 @@ Implementado com a biblioteca padrão (urllib), sem dependências externas.
 """
 
 import hashlib
+import http.client
 import urllib.error
 import urllib.request
 
-from .constantes import HIBP_API_URL, USER_AGENT
+from .constantes import HIBP_API_URL, HIBP_TIMEOUT_PADRAO, USER_AGENT
 
 
-def verificar_vazamento(senha: str, timeout: float = 3.0) -> tuple[int, str | None]:
+def verificar_vazamento(
+    senha: str, timeout: float = HIBP_TIMEOUT_PADRAO
+) -> tuple[int, str | None]:
     """Consulta a base HIBP e retorna (ocorrências, aviso_de_erro_opcional).
 
     Em caso de falha na API, adota fail-open controlado: não bloqueia o
@@ -33,11 +36,20 @@ def verificar_vazamento(senha: str, timeout: float = 3.0) -> tuple[int, str | No
             if ":" not in linha:
                 continue
             hash_sufixo, contagem = linha.split(":", 1)
-            if hash_sufixo == sufixo:
-                return int(contagem), None
+            if hash_sufixo.strip().upper() == sufixo:
+                try:
+                    return max(int(contagem.strip()), 0), None
+                except ValueError:
+                    return 0, None
 
         return 0, None
 
-    except (urllib.error.URLError, OSError, ValueError) as exc:
+    except (
+        urllib.error.URLError,
+        http.client.HTTPException,
+        OSError,
+        TimeoutError,
+        ValueError,
+    ) as exc:
         aviso = f"Aviso: não foi possível consultar a base externa do HIBP ({type(exc).__name__})."
         return 0, aviso
