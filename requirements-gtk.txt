@@ -1,0 +1,8 @@
+# Dependência opcional da interface GTK4 (Python + PyGObject).
+# No Linux, prefira instalá-la pelo gerenciador de pacotes do sistema:
+#   Debian/Ubuntu: sudo apt install python3-gi gir1.2-gtk-4.0
+#   Fedora:        sudo dnf install python3-gobject gtk4
+#   Arch/Manjaro:  sudo pacman -S python-gobject gtk4
+# No Windows, use MSYS2 (mingw-w64-x86_64-python-gobject + gtk4).
+# No macOS, use Homebrew (gtk4 e pygobject3).
+PyGObject>=3.42

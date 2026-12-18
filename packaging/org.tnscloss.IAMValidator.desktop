@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Validador IAM
+Name[en]=IAM Validator
+Comment=Validador e gerador de entropia de credenciais (ISO 27001 / NIST SP 800-63B)
+Comment[en]=Credential entropy validator and generator (ISO 27001 / NIST SP 800-63B)
+Exec=iam-gui
+Icon=dialog-password
+Terminal=false
+Categories=Utility;Security;
+Keywords=IAM;senha;password;entropia;NIST;HIBP;
+StartupNotify=true
